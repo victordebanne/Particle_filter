@@ -1,38 +1,16 @@
-"""
-Estimation de la position avec methode de Monte-Carlo
-(filtre particulaire ?)
-"""
-from visionpath import Space, matrixify
-import ALG
+from .visionpath import Space, matrixify
+from . import ALG
 import matplotlib.pyplot as plt
 import random as r
 import math
-M = None
-
-while True : 
-    S = Space(3)
-    M = matrixify(S, 50, 50)
-    if M[35][35] == 0 : 
-        break
-"""
-while True : 
-    #créé un espace avec A et B libres
-    M = create_matrix(50, 50)
-    random_islande(M, 40, 7, 0.7)
-    if M[A[0]][A[1]] == 0 and M[B[0]][B[1]] == 0 : 
-        break
-"""
-
-#plt.imshow(M)
 
 def random():
     return r.gauss(0, 0.1)
 
 class Agent():
-    def __init__(self, position, orientation, real = False):
+    def __init__(self, position, orientation):
         self.position = position
         self.orientation = orientation #normalisé
-        self.real = real
         self.captor = None
         
     def moove(self, distance):
@@ -52,12 +30,12 @@ class Agent():
         self.orientation = ALG.normalize([new_x, new_y])
         
         
-    def measures(self):
+    def measures(self, M):
         pas = ALG.mult(self.orientation, 1/100)
         i = 0
-        etat = self.position
-        etat[0] = min(49, max(0, self.position[0]))
-        etat[1] = min(49, max(0, self.position[1]))
+        etat = self.position.copy()
+        etat[0] = min(len(M) - 1, max(0, self.position[0]))
+        etat[1] = min(len(M[0]) - 1, max(0, self.position[1]))
         while True : 
             if M[int(etat[0])][int(etat[1])] == 1:
                 break
@@ -66,10 +44,11 @@ class Agent():
         self.captor = i/100 + random()
     
 class Simulation():
-    def __init__(self):
+    def __init__(self, grid_size_i, grid_size_j, size):
         #créé 1000 agents avec des positions et des directions aléatoires
-        self.size = 1000
-        self.agents = [Agent([r.randint(0, 49), r.randint(0, 49)], ALG.normalize([r.uniform(-1, 1), r.uniform(-1,1)])) for i in range(self.size)]
+        self.size = size
+        self.grid_size = [grid_size_i, grid_size_j]
+        self.agents = [Agent([r.randint(0, grid_size_i - 1), r.randint(0, grid_size_j - 1)], ALG.normalize([r.uniform(-1, 1), r.uniform(-1,1)])) for i in range(self.size)]
         self.proba = [1/self.size for i in range(self.size)] #on associe a chaque agent une probabilité qu'il soit le bon (au départ, ils sont tous equiprobables)
         self.resample = [None for i in range(self.size)]
         
@@ -81,9 +60,9 @@ class Simulation():
         for i in range(self.size):
             self.agents[i].turn(angle)
             
-    def measures(self):
+    def measures(self, M):
         for i in range(self.size):
-            self.agents[i].measures()
+            self.agents[i].measures(M)
             
     def check(self, real_measure):
         for i in range(self.size):
@@ -165,7 +144,7 @@ class Simulation():
             cumul = 0
             beta = r.random()
             if beta <= 0.05 : 
-                self.resample[i] = Agent([r.randint(0, 49), r.randint(0, 49)], ALG.normalize([r.uniform(-1, 1), r.uniform(-1,1)]))
+                self.resample[i] = Agent([r.randint(0, self.grid_size[0] - 1), r.randint(0, self.grid_size[1] - 1)], ALG.normalize([r.uniform(-1, 1), r.uniform(-1,1)]))
                 continue
             for j in range(self.size):
                 cumul += self.proba[j]
@@ -193,7 +172,7 @@ class Simulation():
             cumul = 0
             beta = r.random()
             if beta <= 0.05 : 
-                self.resample[i] = Agent([r.randint(0, 49), r.randint(0, 49)], ALG.normalize([r.uniform(-1, 1), r.uniform(-1,1)]))
+                self.resample[i] = Agent([r.randint(0, self.grid_size[0] - 1), r.randint(0, self.grid_size[1] - 1)], ALG.normalize([r.uniform(-1, 1), r.uniform(-1,1)]))
                 continue
             for j in range(self.size):
                 cumul += self.proba[j]
@@ -242,106 +221,13 @@ class Simulation():
                 
             return (x, y, [thetax, thetay])
                 
-                
-        
-                
     def visualize(self):
         for i in range(self.size):
             x = self.agents[i].position[0]
             y = self.agents[i].position[1]
             plt.scatter(y, -x, s = self.proba[i] * 50)
-        plt.xlim(0, 50)
-        plt.ylim(-50, 0)
+        plt.xlim(0, self.grid_size[0])
+        plt.ylim(-self.grid_size[1], 0)
         plt.axis("equal")
         plt.show()
-            
-                 
-        
-A = Agent([35,35], [1, 0], True)
-
-S = Simulation()
-
-A.measures()
-
-S.measures()
-S.gaussian_check(A.captor)
-S.visualize()
-
-
-A.turn(1)
-A.measures()
-
-S.turn(1)
-S.measures()
-S.gaussian_check(A.captor)
-S.visualize()
-S.resampling4()
-
-A.turn(1)
-A.measures()
-
-S.turn(1)
-S.measures()
-S.gaussian_check(A.captor)
-
-S.visualize()
-
-
-A.turn(1)
-A.measures()
-
-S.turn(1)
-S.measures()
-S.gaussian_check(A.captor)
-S.resampling4()
-S.visualize()
-
-A.turn(1)
-A.measures()
-
-S.turn(1)
-S.measures()
-S.gaussian_check(A.captor)
-
-S.visualize()
-
-A.turn(1)
-A.measures()
-
-S.turn(1)
-S.measures()
-S.gaussian_check(A.captor)
-S.resampling4()
-S.visualize()
-
-A.turn(1)
-A.measures()
-
-S.turn(1)
-S.measures()
-S.gaussian_check(A.captor)
-
-S.visualize()
-
-position1 = S.select(1)
-x = int(position1[0])
-y = int(position1[1])
-
-position2 = S.select(0)
-x2 = int(position2[0])
-y2 = int(position2[1])
-
-
-
-M[x][y] = 2
-M[x2][y2] = 3
-M[35][35] = 4
-
-plt.imshow(M)
-plt.show()
-print(S.agents[S.proba.index(max(S.proba))].position)
-print(S.agents[S.proba.index(max(S.proba))].orientation)
-print(A.orientation)
-
-    
         
